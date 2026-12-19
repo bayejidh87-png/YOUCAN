@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="bn" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YEARWISE QP — Smart Study Progress Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hind Siliguri', 'system-ui', 'sans-serif'],
+            bengali: ['Hind Siliguri', 'Inter', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 30px -10px rgba(15, 23, 42, 0.08)',
+            'glow': '0 0 25px rgba(16, 185, 129, 0.25)'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    html, body {
+      font-family: 'Inter', 'Hind Siliguri', system-ui, sans-serif;
+      scroll-behavior: smooth;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .dark .glass-card {
+      background: rgba(15, 23, 42, 0.82);
+    }
+    .row-completed {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.11) 0%, rgba(16, 185, 129, 0.04) 100%);
+    }
+    .dark .row-completed {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.20) 0%, rgba(16, 185, 129, 0.06) 100%);
+    }
+    .row-inprogress {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.10) 0%, rgba(245, 158, 11, 0.03) 100%);
+    }
+    .dark .row-inprogress {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.16) 0%, rgba(245, 158, 11, 0.04) 100%);
+    }
+    .inline-input {
+      transition: all 0.18s ease;
+    }
+    .inline-input:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+    }
+    .toast-enter {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(18px) scale(0.96); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .modal-pop {
+      animation: popIn 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .pulse-ring {
+      animation: pulseRing 1.8s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    /* Hide scrollbar nicely on filter tabs */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; color: black !important; }
+      .glass-card { background: white !important; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 selection:bg-emerald-200 selection:text-emerald-900">
+
+  <!-- Decorative background gradients -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-32 -left-24 w-96 h-96 rounded-full bg-emerald-200/40 dark:bg-emerald-900/20 blur-3xl"></div>
+    <div class="absolute top-40 -right-24 w-80 h-80 rounded-full bg-sky-200/40 dark:bg-sky-900/20 blur-3xl"></div>
+    <div class="absolute bottom-0 left-1/3 w-96 h-72 rounded-full bg-amber-100/50 dark:bg-indigo-900/15 blur-3xl"></div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 glass-card no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-glow shrink-0">
+          <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">YEARWISE QP</h1>
+          <p id="saveStatusText" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+            <span data-i18n="autoSaved">অটো-সেভ চালু আছে</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Activity Log Button -->
+        <button id="openLogBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Activity History">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span class="hidden md:inline" data-i18n="activityBtn">হিস্ট্রি</span>
+        </button>
+
+        <!-- Backup Dropdown Trigger -->
+        <button id="openBackupBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Backup & Restore">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span class="hidden md:inline" data-i18n="backupBtn">ব্যাকআপ</span>
+        </button>
+
+        <!-- Language Switcher -->
+        <button id="langToggleBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70 transition cursor-pointer">
+          <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+          <span id="langLabel">EN</span>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button id="themeToggleBtn" type="button" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 transition cursor-pointer" aria-label="Toggle Theme">
+          <i data-lucide="moon" id="themeIcon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Welcome Back / Daily Activity Recap Banner -->
+    <section id="welcomeBanner" class="hidden rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-gradient-to-r from-emerald-50 via-teal-50/80 to-sky-50 dark:from-emerald-950/60 dark:via-slate-900 dark:to-sky-950/40 p-4 sm:p-5 shadow-soft modal-pop">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 id="welcomeTitle" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white"></h2>
+            <p id="welcomeSubtitle" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed"></p>
+          </div>
+        </div>
+        <button id="dismissWelcomeBtn" type="button" class="self-end sm:self-center px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/40 transition cursor-pointer shrink-0">
+          <span data-i18n="gotIt">ঠিক আছে</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Hero Progress Overview + 4 KPI Cards -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+      <!-- Overall Progress Hero Card -->
+      <div class="lg:col-span-5 glass-card rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-soft flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+              <i data-lucide="target" class="w-3.5 h-3.5"></i>
+              <span data-i18n="overallBadge">মোট অগ্রগতি</span>
+            </span>
+            <span id="progressPercentBadge" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">0%</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white" data-i18n="heroHeading">আপনার Question Paper প্রস্তুতি</h2>
+          <p id="heroMotivation" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">শুরু করতে যেকোনো সেশনের পাশে টিক দিন অথবা এডিট করুন।</p>
+        </div>
+
+        <div class="mt-5">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
+            <span id="progressCountLabel">0 / 22 সেশন সম্পন্ন</span>
+            <span id="remainingCountLabel" class="text-amber-600 dark:text-amber-400">22 টি বাকি</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-slate-200/90 dark:bg-slate-800 overflow-hidden">
+            <div id="overallProgressBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 transition-all duration-500 ease-out" style="width: 0%;"></div>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center gap-2 no-print">
+            <button id="toggleChartsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90 transition cursor-pointer">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+              <span data-i18n="showAnalytics">গ্রাফ দেখুন</span>
+            </button>
+            <button id="addSessionBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span data-i18n="addSession">নতুন সেশন</span>
+            </button>
+            <button id="printBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span data-i18n="printBtn">প্রিন্ট</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Compact KPI Metric Cards -->
+      <div class="lg:col-span-7 grid grid-cols-2 gap-3 sm:gap-4">
+        <!-- Completed -->
+        <div class="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-soft flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="kpiCompleted">সম্পন্ন (Done)</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <p id="kpiCompletedVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0</p>
+            <p id="kpiInProgressVal" class="text-[11px] font-medium text-amber-600 dark:text-amber-400 mt-0.5">0 চলমান</p>
+          </div>
+        </div>
+
+        <!-- Average Marks -->
+        <div class="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-soft flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="kpiAvgMarks">গড় মার্কস</span>
+            <div class="w-8 h-8 rounded-lg bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+              <i data-lucide="award" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <p id="kpiAvgMarksVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">—</p>
+            <p id="kpiMarksCountVal" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">0টি মার্কস যুক্ত</p>
+          </div>
+        </div>
+
+        <!-- Corrections Done -->
+        <div class="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-soft flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="kpiCorrections">কারেকশন সম্পন্ন</span>
+            <div class="w-8 h-8 rounded-lg bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+              <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <p id="kpiCorrectionVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0</p>
+            <p id="kpiCorrectionSub" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">রিভিউ সম্পন্ন</p>
+          </div>
+        </div>
+
+        <!-- Total Time -->
+        <div class="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-soft flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="kpiTotalTime">মোট সময়</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <p id="kpiTimeVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0m</p>
+            <p id="kpiTodayEditsVal" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-0.5">আজকে 0টি আপডেট</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Analytics Charts Section -->
+    <section id="analyticsPanel" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 no-print">
+      <div class="lg:col-span-8 glass-card rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-500"></i>
+            <span data-i18n="chartMarksTitle">সেশন অনুযায়ী মার্কস গ্রাফ</span>
+          </h3>
+          <span class="text-[11px] text-slate-400" data-i18n="chartHint">মার্কস লিখলে অটো আপডেট হবে</span>
+        </div>
+        <div class="relative h-64">
+          <canvas id="marksChart"></canvas>
+        </div>
+      </div>
+      <div class="lg:col-span-4 glass-card rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft flex flex-col">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+          <i data-lucide="pie-chart" class="w-4 h-4 text-sky-500"></i>
+          <span data-i18n="chartStatusTitle">স্ট্যাটাস বিশ্লেষণ</span>
+        </h3>
+        <div class="relative h-64 flex-1">
+          <canvas id="statusChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls Toolbar (Search, Filters, Sort, View Switch) -->
+    <section class="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-4 shadow-soft space-y-3 no-print">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Search -->
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="text" placeholder="সেশন খুঁজুন (যেমন: 2023, JUNE)..." class="w-full pl-10 pr-4 py-2 rounded-xl text-sm bg-slate-100/80 dark:bg-slate-800/80 border border-transparent focus:border-emerald-400 focus:bg-white dark:focus:bg-slate-900 outline-none transition" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Sort Select -->
+          <select id="sortSelect" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/60 dark:border-slate-700 outline-none cursor-pointer">
+            <option value="original" data-i18n="sortOriginal">মূল ক্রম (ছবির মতো)</option>
+            <option value="chrono" data-i18n="sortChrono">সাল অনুযায়ী (নতুন→পুরোনো)</option>
+            <option value="chronoAsc" data-i18n="sortChronoAsc">সাল অনুযায়ী (পুরোনো→নতুন)</option>
+            <option value="marks" data-i18n="sortMarks">সর্বোচ্চ মার্কস</option>
+          </select>
+
+          <!-- View Toggle -->
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200/60 dark:border-slate-700">
+            <button id="viewTableBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer bg-white dark:bg-slate-900 text-emerald-600 shadow-sm">
+              <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+              <span data-i18n="viewTable">টেবিল</span>
+            </button>
+            <button id="viewCardsBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              <span data-i18n="viewCards">কার্ড</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button data-filter="all" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap bg-emerald-600 text-white shadow-sm">
+          <span data-i18n="filterAll">সবগুলো</span> (<span id="countAll">22</span>)
+        </button>
+        <button data-filter="completed" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>
+          <span data-i18n="filterCompleted">সম্পন্ন</span> (<span id="countCompleted">0</span>)
+        </button>
+        <button data-filter="inprogress" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-950/50">
+          <span class="inline-block w-2 h-2 rounded-full bg-amber-500 mr-1"></span>
+          <span data-i18n="filterInProgress">চলমান</span> (<span id="countInProgress">0</span>)
+        </button>
+        <button data-filter="pending" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <span class="inline-block w-2 h-2 rounded-full bg-slate-400 mr-1"></span>
+          <span data-i18n="filterPending">বাকি</span> (<span id="countPending">22</span>)
+        </button>
+      </div>
+    </section>
+
+    <!-- Table View Container -->
+    <section id="tableContainer" class="glass-card rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[760px]">
+          <thead>
+            <tr class="bg-amber-50/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <th class="py-3.5 px-3 text-center w-12">#</th>
+              <th class="py-3.5 px-4 min-w-[180px]" data-i18n="colSession">Session</th>
+              <th class="py-3.5 px-3 min-w-[190px]" data-i18n="colDone">Done / Status</th>
+              <th class="py-3.5 px-3 w-36" data-i18n="colMarks">Marks</th>
+              <th class="py-3.5 px-3 min-w-[170px]" data-i18n="colCorrection">Correction</th>
+              <th class="py-3.5 px-3 w-32" data-i18n="colTime">Time</th>
+              <th class="py-3.5 px-3 text-center w-24 no-print" data-i18n="colAction">Edit</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200/70 dark:divide-slate-800/80 text-sm"></tbody>
+        </table>
+      </div>
+      <div id="emptyStateTable" class="hidden py-14 text-center">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+          <i data-lucide="search-x" class="w-6 h-6"></i>
+        </div>
+        <p class="text-sm font-semibold text-slate-600 dark:text-slate-300" data-i18n="noResults">কোনো সেশন পাওয়া যায়নি</p>
+        <p class="text-xs text-slate-400 mt-1" data-i18n="noResultsHint">অন্য কিছু লিখে খুঁজুন অথবা ফিল্টার পরিবর্তন করুন।</p>
+      </div>
+    </section>
+
+    <!-- Cards View Container -->
+    <section id="cardsContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+
+    <!-- Subtle Footer Info -->
+    <footer class="pt-4 pb-8 text-center text-xs text-slate-400 dark:text-slate-500 no-print">
+      <p id="footerInfo">আপনার সব আপডেট ব্রাউজারের লোকাল স্টোরেজে নিরাপদে সংরক্ষিত থাকে। GitHub Pages-এ প্রকাশের জন্য সম্পূর্ণ প্রস্তুত।</p>
+    </footer>
+  </main>
+
+  <!-- Edit / Detail Modal -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden modal-pop">
+      <div class="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100" id="editModalSerial">#1</p>
+          <h3 class="text-lg font-extrabold" id="editModalTitle">JANUARY 2019</h3>
+        </div>
+        <button id="closeEditModalBtn" type="button" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="editForm" class="p-6 space-y-4">
+        <input type="hidden" id="editId" />
+
+        <!-- Status selector -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-2" data-i18n="fieldStatus">কমপ্লিট স্ট্যাটাস</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="editStatus" value="pending" class="sr-only peer" />
+              <div class="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-600 dark:text-slate-300 peer-checked:bg-slate-200 dark:peer-checked:bg-slate-700 peer-checked:text-slate-900 dark:peer-checked:text-white peer-checked:border-slate-400 transition" data-i18n="statusPending">বাকি</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="editStatus" value="inprogress" class="sr-only peer" />
+              <div class="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-600 dark:text-slate-300 peer-checked:bg-amber-100 dark:peer-checked:bg-amber-900/60 peer-checked:text-amber-700 dark:peer-checked:text-amber-300 peer-checked:border-amber-400 transition" data-i18n="statusInProgress">চলমান</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="editStatus" value="completed" class="sr-only peer" />
+              <div class="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-500 peer-checked:text-white peer-checked:border-emerald-500 transition flex items-center justify-center gap-1">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span data-i18n="statusDone">সম্পন্ন</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Session Name (editable too) -->
+        <div>
+          <label for="editSessionName" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" data-i18n="fieldSessionName">সেশনের নাম</label>
+          <input id="editSessionName" type="text" required class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+        </div>
+
+        <!-- Done Note / Progress -->
+        <div>
+          <label for="editDoneText" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" data-i18n="fieldDoneNote">কতটুকু সম্পন্ন হয়েছে (Done)</label>
+          <input id="editDoneText" type="text" placeholder="যেমন: Full Done, Part A শেষ, 80%..." class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Marks -->
+          <div>
+            <label for="editMarks" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" data-i18n="fieldMarks">মার্কস (Marks)</label>
+            <input id="editMarks" type="text" placeholder="যেমন: 82/100 বা 82" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+          </div>
+          <!-- Time -->
+          <div>
+            <label for="editTime" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" data-i18n="fieldTime">সময় (Time)</label>
+            <input id="editTime" type="text" placeholder="যেমন: 1h 45m বা 90m" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- Correction -->
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="editCorrectionDone" type="checkbox" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200" data-i18n="fieldCorrectionCheck">কারেকশন সম্পন্ন হয়েছে</span>
+          </label>
+          <input id="editCorrectionNote" type="text" placeholder="কারেকশন নোট (যেমন: Q3, Q5 রিভিশন দেওয়া হয়েছে)..." class="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+        </div>
+
+        <!-- Extra Notes -->
+        <div>
+          <label for="editNotes" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" data-i18n="fieldNotes">অতিরিক্ত নোট / মন্তব্য</label>
+          <textarea id="editNotes" rows="2" placeholder="কোন টপিক কঠিন লেগেছে বা পরে কী রিভিশন দেবেন..." class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 outline-none resize-none"></textarea>
+        </div>
+
+        <p id="editLastUpdated" class="text-[11px] text-slate-400 italic"></p>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button id="deleteSessionBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer hidden">
+            <span data-i18n="deleteBtn">মুছে ফেলুন</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancelEditBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer" data-i18n="cancelBtn">বাতিল</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer flex items-center gap-1.5">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              <span data-i18n="saveBtn">সেভ করুন</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Congratulations Celebration Modal -->
+  <div id="congratsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl border border-emerald-200 dark:border-emerald-800 shadow-2xl p-6 sm:p-7 text-center modal-pop">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center shadow-glow pulse-ring mb-4">
+        <i data-lucide="trophy" class="w-8 h-8"></i>
+      </div>
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 mb-2" id="congratsBadge">দারুণ অর্জন!</span>
+      <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white" id="congratsTitle">অভিনন্দন! 🎉</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed" id="congratsMessage"></p>
+      <div id="congratsStats" class="mt-4 grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-3 text-center"></div>
+      <button id="closeCongratsBtn" type="button" class="mt-5 w-full py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer" data-i18n="keepGoing">চালিয়ে যান!</button>
+    </div>
+  </div>
+
+  <!-- Activity Log Modal -->
+  <div id="logModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden modal-pop flex flex-col max-h-[82vh]">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="history" class="w-4 h-4 text-emerald-500"></i>
+          <span data-i18n="logModalTitle">আপনার অ্যাক্টিভিটি হিস্ট্রি</span>
+        </h3>
+        <button id="closeLogBtn" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="activityLogList" class="p-5 overflow-y-auto space-y-3 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Backup / Restore Modal -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden modal-pop">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="database" class="w-4 h-4 text-emerald-500"></i>
+          <span data-i18n="backupModalTitle">ডাটা ব্যাকআপ ও রিস্টোর</span>
+        </h3>
+        <button id="closeBackupBtn" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-3">
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed" data-i18n="backupHint">
+          আপনার সব অগ্রগতি ব্রাউজারে অটোমেটিক সেভ থাকে। অন্য ফোন বা কম্পিউটারে নিতে JSON ব্যাকআপ ডাউনলোড করে রাখুন।
+        </p>
+        <button id="exportJsonBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span data-i18n="exportJson">JSON ব্যাকআপ ডাউনলোড</span>
+        </button>
+        <button id="exportCsvBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white transition flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span data-i18n="exportCsv">CSV / Excel এক্সপোর্ট</span>
+        </button>
+        <label class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span data-i18n="importJson">ব্যাকআপ ফাইল রিস্টোর (JSON)</span>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button id="resetAllBtn" type="button" class="w-full py-2 px-4 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span data-i18n="resetAll">সব ডাটা রিসেট করুন</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (No window.confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 text-center modal-pop">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h4 id="confirmTitle" class="text-base font-extrabold text-slate-900 dark:text-white"></h4>
+      <p id="confirmMessage" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed"></p>
+      <div class="mt-5 flex items-center gap-2">
+        <button id="confirmCancelBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer" data-i18n="cancelBtn">বাতিল</button>
+        <button id="confirmOkBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer" data-i18n="confirmYes">হ্যাঁ, নিশ্চিত</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] sm:w-auto pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // Initial 22 Sessions (Exact match from user's uploaded YEARWISE QP image)
+    // =========================================================================
+    const INITIAL_SESSIONS = [
+      { id: 'qp-1', serial: 1, session: 'JANUARY 2019', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-2', serial: 2, session: 'OCTOBER 2019', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-3', serial: 3, session: 'JUNE 2019', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-4', serial: 4, session: 'JANUARY 2020', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-5', serial: 5, session: 'JUNE 2020', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-6', serial: 6, session: 'JANUARY 2021', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-7', serial: 7, session: 'OCTOBER 2021', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-8', serial: 8, session: 'JUNE 2021', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-9', serial: 9, session: 'JANUARY 2022', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-10', serial: 10, session: 'OCTOBER 2022', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-11', serial: 11, session: 'JUNE 2022', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-12', serial: 12, session: 'JANUARY 2023', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-13', serial: 13, session: 'JUNE 2023', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-14', serial: 14, session: 'OCTOBER 2023', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-15', serial: 15, session: 'JANUARY 2024', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-16', serial: 16, session: 'JUNE 2024', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-17', serial: 17, session: 'OCTOBER 2024', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-18', serial: 18, session: 'JANUARY 2025', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-19', serial: 19, session: 'October 2025', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-20', serial: 20, session: 'JUNE 2025', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-21', serial: 21, session: 'JANUARY 2026', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false },
+      { id: 'qp-22', serial: 22, session: 'June 2026', status: 'pending', doneText: '', marks: '', correctionDone: false, correctionNote: '', time: '', notes: '', updatedAt: null, completedAt: null, isCustom: false }
+    ];
+
+    const STORAGE_KEY = 'yearwise_qp_tracker_v1';
+
+    // Translations
+    const I18N = {
+      bn: {
+        autoSaved: 'অটো-সেভ চালু আছে',
+        activityBtn: 'হিস্ট্রি',
+        backupBtn: 'ব্যাকআপ',
+        gotIt: 'ঠিক আছে',
+        overallBadge: 'মোট অগ্রগতি',
+        heroHeading: 'আপনার Question Paper প্রস্তুতি',
+        showAnalytics: 'গ্রাফ দেখুন',
+        hideAnalytics: 'গ্রাফ লুকান',
+        addSession: 'নতুন সেশন',
+        printBtn: 'প্রিন্ট',
+        kpiCompleted: 'সম্পন্ন (Done)',
+        kpiAvgMarks: 'গড় মার্কস',
+        kpiCorrections: 'কারেকশন সম্পন্ন',
+        kpiTotalTime: 'মোট সময়',
+        chartMarksTitle: 'সেশন অনুযায়ী মার্কস গ্রাফ',
+        chartHint: 'মার্কস লিখলে অটো আপডেট হবে',
+        chartStatusTitle: 'স্ট্যাটাস বিশ্লেষণ',
+        sortOriginal: 'মূল ক্রম (ছবির মতো)',
+        sortChrono: 'সাল অনুযায়ী (নতুন→পুরোনো)',
+        sortChronoAsc: 'সাল অনুযায়ী (পুরোনো→নতুন)',
+        sortMarks: 'সর্বোচ্চ মার্কস',
+        viewTable: 'টেবিল',
+        viewCards: 'কার্ড',
+        filterAll: 'সবগুলো',
+        filterCompleted: 'সম্পন্ন',
+        filterInProgress: 'চলমান',
+        filterPending: 'বাকি',
+        colSession: 'Session',
+        colDone: 'Done / কতটুকু শেষ',
+        colMarks: 'Marks',
+        colCorrection: 'Correction',
+        colTime: 'Time',
+        colAction: 'Edit',
+        noResults: 'কোনো সেশন পাওয়া যায়নি',
+        noResultsHint: 'অন্য কিছু লিখে খুঁজুন অথবা ফিল্টার পরিবর্তন করুন।',
+        fieldStatus: 'কমপ্লিট স্ট্যাটাস',
+        statusPending: 'বাকি',
+        statusInProgress: 'চলমান',
+        statusDone: 'সম্পন্ন',
+        fieldSessionName: 'সেশনের নাম',
+        fieldDoneNote: 'কতটুকু সম্পন্ন হয়েছে (Done)',
+        fieldMarks: 'মার্কস (Marks)',
+        fieldTime: 'সময় (Time)',
+        fieldCorrectionCheck: 'কারেকশন সম্পন্ন হয়েছে',
+        fieldNotes: 'অতিরিক্ত নোট / মন্তব্য',
+        deleteBtn: 'মুছে ফেলুন',
+        cancelBtn: 'বাতিল',
+        saveBtn: 'সেভ করুন',
+        keepGoing: 'চালিয়ে যান!',
+        logModalTitle: 'আপনার অ্যাক্টিভিটি হিস্ট্রি',
+        backupModalTitle: 'ডাটা ব্যাকআপ ও রিস্টোর',
+        backupHint: 'আপনার সব অগ্রগতি ব্রাউজারে অটোমেটিক সেভ থাকে। অন্য ফোন বা কম্পিউটারে নিতে JSON ব্যাকআপ ডাউনলোড করে রাখুন।',
+        exportJson: 'JSON ব্যাকআপ ডাউনলোড',
+        exportCsv: 'CSV / Excel এক্সপোর্ট',
+        importJson: 'ব্যাকআপ ফাইল রিস্টোর (JSON)',
+        resetAll: 'সব ডাটা রিসেট করুন',
+        confirmYes: 'হ্যাঁ, নিশ্চিত',
+        savedToast: 'আপডেট সেভ হয়েছে!',
+        footerInfo: 'আপনার সব আপডেট ব্রাউজারের লোকাল স্টোরেজে নিরাপদে সংরক্ষিত থাকে। GitHub Pages-এ প্রকাশের জন্য সম্পূর্ণ প্রস্তুত।',
+        searchPlaceholder: 'সেশন খুঁজুন (যেমন: 2023, JUNE)...',
+        donePlaceholder: 'যেমন: Full, Part A...',
+        corrPlaceholder: 'কারেকশন নোট...',
+        timePlaceholder: '1h 30m',
+        marksPlaceholder: '85/100',
+        noLogYet: 'এখনো কোনো অ্যাক্টিভিটি নেই। কোনো সেশন আপডেট বা কমপ্লিট করলে এখানে দেখা যাবে!'
+      },
+      en: {
+        autoSaved: 'Auto-saved locally',
+        activityBtn: 'History',
+        backupBtn: 'Backup',
+        gotIt: 'Got it',
+        overallBadge: 'Overall Progress',
+        heroHeading: 'Your Question Paper Progress',
+        showAnalytics: 'Show Charts',
+        hideAnalytics: 'Hide Charts',
+        addSession: 'Add Session',
+        printBtn: 'Print',
+        kpiCompleted: 'Completed',
+        kpiAvgMarks: 'Average Marks',
+        kpiCorrections: 'Corrections Done',
+        kpiTotalTime: 'Total Time',
+        chartMarksTitle: 'Marks Trend by Session',
+        chartHint: 'Updates automatically as you enter marks',
+        chartStatusTitle: 'Status Breakdown',
+        sortOriginal: 'Original Order (Image)',
+        sortChrono: 'Chronological (Newest)',
+        sortChronoAsc: 'Chronological (Oldest)',
+        sortMarks: 'Highest Marks',
+        viewTable: 'Table',
+        viewCards: 'Cards',
+        filterAll: 'All',
+        filterCompleted: 'Done',
+        filterInProgress: 'In Progress',
+        filterPending: 'Pending',
+        colSession: 'Session',
+        colDone: 'Done / Progress',
+        colMarks: 'Marks',
+        colCorrection: 'Correction',
+        colTime: 'Time',
+        colAction: 'Edit',
+        noResults: 'No sessions found',
+        noResultsHint: 'Try a different search keyword or filter.',
+        fieldStatus: 'Completion Status',
+        statusPending: 'Pending',
+        statusInProgress: 'In Progress',
+        statusDone: 'Done',
+        fieldSessionName: 'Session Name',
+        fieldDoneNote: 'Done / How much completed',
+        fieldMarks: 'Marks',
+        fieldTime: 'Time Taken',
+        fieldCorrectionCheck: 'Correction completed',
+        fieldNotes: 'Extra Notes / Remarks',
+        deleteBtn: 'Delete',
+        cancelBtn: 'Cancel',
+        saveBtn: 'Save Changes',
+        keepGoing: 'Keep Going!',
+        logModalTitle: 'Your Activity History',
+        backupModalTitle: 'Backup & Restore Data',
+        backupHint: 'All progress is auto-saved in your browser. Download a JSON backup to transfer your data across devices.',
+        exportJson: 'Download JSON Backup',
+        exportCsv: 'Export CSV / Excel',
+        importJson: 'Restore Backup (JSON)',
+        resetAll: 'Reset All Data',
+        confirmYes: 'Yes, Confirm',
+        savedToast: 'Changes saved!',
+        footerInfo: 'All updates are safely stored in your browser localStorage. Ready for GitHub Pages.',
+        searchPlaceholder: 'Search session (e.g. 2023, JUNE)...',
+        donePlaceholder: 'e.g. Full, Part A...',
+        corrPlaceholder: 'Correction note...',
+        timePlaceholder: '1h 30m',
+        marksPlaceholder: '85/100',
+        noLogYet: 'No activity recorded yet. Complete or edit any session to see it here!'
+      }
+    };
+
+    // App State
+    let state = {
+      sessions: [],
+      logs: [],
+      lang: 'bn',
+      theme: 'light',
+      view: 'table',
+      filter: 'all',
+      sort: 'original',
+      search: '',
+      analyticsOpen: false,
+      lastVisitDate: null
+    };
+
+    let marksChartInstance = null;
+    let statusChartInstance = null;
+    let confirmCallback = null;
+
+    // Safe localStorage helpers
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
+            state.sessions = parsed.sessions;
+          } else {
+            state.sessions = JSON.parse(JSON.stringify(INITIAL_SESSIONS));
+          }
+          state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+          state.lang = parsed.lang === 'en' ? 'en' : 'bn';
+          state.theme = parsed.theme === 'dark' ? 'dark' : 'light';
+          state.view = parsed.view === 'cards' ? 'cards' : 'table';
+          state.lastVisitDate = parsed.lastVisitDate || null;
+        } else {
+          state.sessions = JSON.parse(JSON.stringify(INITIAL_SESSIONS));
+        }
+      } catch (e) {
+        state.sessions = JSON.parse(JSON.stringify(INITIAL_SESSIONS));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          sessions: state.sessions,
+          logs: state.logs.slice(0, 120),
+          lang: state.lang,
+          theme: state.theme,
+          view: state.view,
+          lastVisitDate: new Date().toISOString()
+        }));
+      } catch (e) {
+        // Ignore storage quota errors gracefully
+      }
+      const saveEl = document.getElementById('saveStatusText');
+      if (saveEl) {
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const label = I18N[state.lang].autoSaved;
+        saveEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span><span>${label} · ${timeStr}</span>`;
+      }
+    }
+
+    // Date & parsing helpers
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function dateKeyFromISO(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return d.toLocaleString(state.lang === 'bn' ? 'bn-BD' : 'en-US', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function parseMarks(str) {
+      if (!str || typeof str !== 'string') return null;
+      const clean = str.trim();
+      if (!clean) return null;
+      const slashMatch = clean.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+      if (slashMatch) {
+        const num = parseFloat(slashMatch[1]);
+        const den = parseFloat(slashMatch[2]);
+        if (den > 0) return { value: num, max: den, pct: (num / den) * 100 };
+      }
+      const numMatch = clean.match(/^(\d+(?:\.\d+)?)/);
+      if (numMatch) {
+        const num = parseFloat(numMatch[1]);
+        return { value: num, max: null, pct: num <= 100 ? num : null };
+      }
+      return null;
+    }
+
+    function parseMinutes(str) {
+      if (!str || typeof str !== 'string') return 0;
+      const s = str.toLowerCase().trim();
+      if (!s) return 0;
+      let total = 0;
+      const hrMatch = s.match(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|ঘণ্টা|ঘন্টা)/);
+      const minMatch = s.match(/(\d+(?:\.\d+)?)\s*(m|min|mins|minute|minutes|মিনিট)/);
+      if (hrMatch) total += parseFloat(hrMatch[1]) * 60;
+      if (minMatch) total += parseFloat(minMatch[1]);
+      if (!hrMatch && !minMatch) {
+        const colon = s.match(/^(\d+):(\d{1,2})$/);
+        if (colon) {
+          total = parseInt(colon[1], 10) * 60 + parseInt(colon[2], 10);
+        } else {
+          const justNum = s.match(/^(\d+(?:\.\d+)?)$/);
+          if (justNum) total = parseFloat(justNum[1]);
+        }
+      }
+      return Math.round(total);
+    }
+
+    function formatMinutes(mins) {
+      if (mins <= 0) return '0m';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `${m}m`;
+      if (m === 0) return `${h}h`;
+      return `${h}h ${m}m`;
+    }
+
+    function sessionToTimestamp(name) {
+      const months = { jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2, apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6, aug: 7, august: 7, sep: 8, september: 8, oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11 };
+      const match = String(name).toLowerCase().match(/([a-z]+)\s+(\d{4})/);
+      if (!match) return 0;
+      const m = months[match[1]] !== undefined ? months[match[1]] : 0;
+      const y = parseInt(match[2], 10);
+      return new Date(y, m, 1).getTime();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Activity Logging
+    function addLog(sessionName, type, detail) {
+      state.logs.unshift({
+        id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        session: sessionName,
+        type, // 'completed' | 'edited' | 'added'
+        detail: detail || '',
+        timestamp: new Date().toISOString()
+      });
+      if (state.logs.length > 150) state.logs = state.logs.slice(0, 150);
+    }
+
+    // Confetti & Toast
+    function fireConfetti(isGrand = false) {
+      if (typeof confetti !== 'function') return;
+      if (isGrand) {
+        const end = Date.now() + 2600;
+        const colors = ['#10b981', '#0ea5e9', '#f59e0b', '#ec4899', '#8b5cf6'];
+        (function frame() {
+          confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors });
+          confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors });
+          if (Date.now() < end) requestAnimationFrame(frame);
+        })();
+      } else {
+        confetti({
+          particleCount: 95,
+          spread: 75,
+          origin: { y: 0.65 },
+          colors: ['#10b981', '#34d399', '#38bdf8', '#fbbf24', '#a78bfa']
+        });
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colorClass = type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : type === 'warn'
+        ? 'bg-amber-500 text-white'
+        : 'bg-slate-900 dark:bg-slate-800 text-white';
+      el.className = `pointer-events-auto toast-enter flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl text-xs font-bold ${colorClass}`;
+      el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 260);
+      }, 2700);
+    }
+
+    function showCongratsModal(item) {
+      const completedCount = state.sessions.filter(s => s.status === 'completed').length;
+      const total = state.sessions.length;
+      const isAllDone = total > 0 && completedCount === total;
+      const isBn = state.lang === 'bn';
+
+      fireConfetti(isAllDone);
+
+      document.getElementById('congratsBadge').textContent = isAllDone
+        ? (isBn ? 'চ্যাম্পিয়ন অ্যাচিভমেন্ট! 🏆' : 'CHAMPION ACHIEVEMENT! 🏆')
+        : (isBn ? 'দারুণ কাজ! 🌟' : 'GREAT WORK! 🌟');
+
+      document.getElementById('congratsTitle').textContent = isAllDone
+        ? (isBn ? 'অবিশ্বাস্য! সব সেশন সম্পন্ন! 🎊' : 'All Sessions Completed! 🎊')
+        : (isBn ? 'অভিনন্দন! 🎉' : 'Congratulations! 🎉');
+
+      document.getElementById('congratsMessage').innerHTML = isAllDone
+        ? (isBn
+            ? `আপনি সম্পূর্ণ <b>${total}টি Question Paper</b> সফলভাবে শেষ করেছেন! আপনার এই ধারাবাহিক পরিশ্রমের জন্য অসংখ্য অভিনন্দন।`
+            : `You have completed all <b>${total} Question Papers</b>! Outstanding dedication and consistency!`)
+        : (isBn
+            ? `আপনি <b>${escapeHtml(item.session)}</b> সফলভাবে সম্পন্ন করেছেন। এভাবেই এগিয়ে যান, আপনার অগ্রগতি সংরক্ষিত রাখা হয়েছে!`
+            : `You have successfully completed <b>${escapeHtml(item.session)}</b>. Your progress is safely saved!`);
+
+      const statsEl = document.getElementById('congratsStats');
+      statsEl.innerHTML = `
+        <div>
+          <p class="text-[10px] font-semibold text-slate-400 uppercase">${isBn ? 'মোট সম্পন্ন' : 'Completed'}</p>
+          <p class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">${completedCount}/${total}</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-semibold text-slate-400 uppercase">${isBn ? 'মার্কস' : 'Marks'}</p>
+          <p class="text-sm font-extrabold text-sky-600 dark:text-sky-400 mt-0.5">${item.marks ? escapeHtml(item.marks) : '—'}</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-semibold text-slate-400 uppercase">${isBn ? 'সময়' : 'Time'}</p>
+          <p class="text-sm font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">${item.time ? escapeHtml(item.time) : '—'}</p>
+        </div>
+      `;
+
+      const modal = document.getElementById('congratsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Welcome Back Banner (Shows today's completed/edited summary on reload/revisit)
+    function checkWelcomeBanner() {
+      const today = todayKey();
+      const todayLogs = state.logs.filter(l => dateKeyFromISO(l.timestamp) === today);
+      const completedToday = todayLogs.filter(l => l.type === 'completed').length;
+      const editedToday = todayLogs.filter(l => l.type === 'edited').length;
+      const completedTotal = state.sessions.filter(s => s.status === 'completed').length;
+
+      const banner = document.getElementById('welcomeBanner');
+      const titleEl = document.getElementById('welcomeTitle');
+      const subEl = document.getElementById('welcomeSubtitle');
+      const isBn = state.lang === 'bn';
+
+      if (todayLogs.length > 0) {
+        banner.classList.remove('hidden');
+        if (completedToday > 0) {
+          titleEl.textContent = isBn
+            ? `অভিনন্দন! আজকে দারুণ অগ্রগতি করেছেন 🎉`
+            : `Welcome back! Great progress today 🎉`;
+          subEl.textContent = isBn
+            ? `আজকে আপনি ${completedToday}টি সেশন সম্পন্ন করেছেন এবং মোট ${editedToday + completedToday}টি আপডেট/এডিট করেছেন। সব ডাটা নিরাপদে সেভ আছে!`
+            : `Today you completed ${completedToday} session(s) and made ${editedToday + completedToday} update(s). Everything is saved!`;
+        } else {
+          titleEl.textContent = isBn
+            ? `স্বাগতম ফিরে আসার জন্য! ✨`
+            : `Welcome back! ✨`;
+          subEl.textContent = isBn
+            ? `আজকে আপনি ${editedToday}টি সেশন এডিট করেছেন। আপনার আগের সব আপডেট এখানেই সংরক্ষিত আছে।`
+            : `You edited ${editedToday} session(s) today. All previous updates are right here.`;
+        }
+      } else if (completedTotal > 0 || state.logs.length > 0) {
+        const lastLog = state.logs[0];
+        banner.classList.remove('hidden');
+        titleEl.textContent = isBn
+          ? `আবার স্বাগতম! আপনার সব ডাটা সুরক্ষিত আছে`
+          : `Welcome back! All your data is safe`;
+        subEl.textContent = isBn
+          ? `মোট ${completedTotal}/${state.sessions.length}টি সেশন সম্পন্ন হয়েছে।${lastLog ? ` সর্বশেষ আপডেট: ${lastLog.session} (${formatDateTime(lastLog.timestamp)})।` : ''}`
+          : `${completedTotal}/${state.sessions.length} sessions completed so far.${lastLog ? ` Last update: ${lastLog.session} (${formatDateTime(lastLog.timestamp)}).` : ''}`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    // Apply language translations to static UI
+    function applyLanguage() {
+      const t = I18N[state.lang];
+      document.documentElement.lang = state.lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+      document.getElementById('langLabel').textContent = state.lang === 'bn' ? 'EN' : 'বাংলা';
+      document.getElementById('searchInput').placeholder = t.searchPlaceholder;
+      document.getElementById('footerInfo').textContent = t.footerInfo;
+
+      const analyticsBtnSpan = document.querySelector('#toggleChartsBtn span');
+      if (analyticsBtnSpan) {
+        analyticsBtnSpan.textContent = state.analyticsOpen ? t.hideAnalytics : t.showAnalytics;
+      }
+
+      // Sync view toggle buttons
+      const tableBtn = document.getElementById('viewTableBtn');
+      const cardsBtn = document.getElementById('viewCardsBtn');
+      if (state.view === 'table') {
+        tableBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer bg-white dark:bg-slate-900 text-emerald-600 shadow-sm';
+        cardsBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      } else {
+        cardsBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer bg-white dark:bg-slate-900 text-emerald-600 shadow-sm';
+        tableBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      }
+    }
+
+    // Apply theme
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('themeIcon');
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        if (icon) icon.setAttribute('data-lucide', 'sun');
+      } else {
+        html.classList.remove('dark');
+        if (icon) icon.setAttribute('data-lucide', 'moon');
+      }
+      if (window.lucide) lucide.createIcons();
+      if (state.analyticsOpen) updateCharts();
+    }
+
+    // Filter & sort logic
+    function getFilteredSessions() {
+      let list = [...state.sessions];
+      if (state.filter !== 'all') {
+        list = list.filter(s => s.status === state.filter);
+      }
+      if (state.search.trim()) {
+        const q = state.search.toLowerCase().trim();
+        list = list.filter(s =>
+          s.session.toLowerCase().includes(q) ||
+          (s.doneText || '').toLowerCase().includes(q) ||
+          (s.correctionNote || '').toLowerCase().includes(q) ||
+          (s.notes || '').toLowerCase().includes(q) ||
+          (s.marks || '').toLowerCase().includes(q)
+        );
+      }
+      if (state.sort === 'original') {
+        list.sort((a, b) => a.serial - b.serial);
+      } else if (state.sort === 'chrono') {
+        list.sort((a, b) => sessionToTimestamp(b.session) - sessionToTimestamp(a.session));
+      } else if (state.sort === 'chronoAsc') {
+        list.sort((a, b) => sessionToTimestamp(a.session) - sessionToTimestamp(b.session));
+      } else if (state.sort === 'marks') {
+        list.sort((a, b) => {
+          const ma = parseMarks(a.marks);
+          const mb = parseMarks(b.marks);
+          const va = ma ? (ma.pct !== null ? ma.pct : ma.value) : -1;
+          const vb = mb ? (mb.pct !== null ? mb.pct : mb.value) : -1;
+          return vb - va;
+        });
+      }
+      return list;
+    }
+
+    // Update KPI Summary Cards
+    function updateKPIs() {
+      const total = state.sessions.length;
+      const completed = state.sessions.filter(s => s.status === 'completed').length;
+      const inProgress = state.sessions.filter(s => s.status === 'inprogress').length;
+      const pending = total - completed - inProgress;
+      const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const isBn = state.lang === 'bn';
+
+      document.getElementById('progressPercentBadge').textContent = `${pct}%`;
+      document.getElementById('overallProgressBar').style.width = `${pct}%`;
+      document.getElementById('progressCountLabel').textContent = isBn
+        ? `${completed} / ${total} সেশন সম্পন্ন`
+        : `${completed} / ${total} sessions completed`;
+      document.getElementById('remainingCountLabel').textContent = isBn
+        ? `${total - completed} টি বাকি`
+        : `${total - completed} remaining`;
+
+      const motivEl = document.getElementById('heroMotivation');
+      if (pct === 0) {
+        motivEl.textContent = isBn
+          ? 'শুরু করতে যেকোনো সেশনের পাশে সবুজ টিক দিন অথবা সরাসরি তথ্য লিখুন।'
+          : 'Click the green check beside any session or start typing to track your progress.';
+      } else if (pct < 35) {
+        motivEl.textContent = isBn
+          ? 'দারুণ শুরু! প্রতিটি সেশন শেষ করা মানে লক্ষ্যের আরও কাছে যাওয়া।'
+          : 'Great start! Every completed session gets you closer to your goal.';
+      } else if (pct < 75) {
+        motivEl.textContent = isBn
+          ? 'অসাধারণ গতি! আপনি দারুণভাবে এগিয়ে যাচ্ছেন।'
+          : 'Awesome momentum! Keep up the consistent effort.';
+      } else if (pct < 100) {
+        motivEl.textContent = isBn
+          ? 'প্রায় শেষের পথে! আর মাত্র কয়েকটি সেশন বাকি।'
+          : 'Almost there! Just a few sessions left to finish strong.';
+      } else {
+        motivEl.textContent = isBn
+          ? 'অভিনন্দন চ্যাম্পিয়ন! আপনি সবগুলো সেশন সম্পূর্ণ শেষ করেছেন! 🏆'
+          : 'Congratulations champion! You completed every single session! 🏆';
+      }
+
+      document.getElementById('kpiCompletedVal').textContent = completed;
+      document.getElementById('kpiInProgressVal').textContent = isBn
+        ? `${inProgress} টি চলমান`
+        : `${inProgress} in progress`;
+
+      // Average marks
+      const parsedMarks = state.sessions.map(s => parseMarks(s.marks)).filter(Boolean);
+      if (parsedMarks.length > 0) {
+        const allPct = parsedMarks.every(m => m.pct !== null);
+        if (allPct) {
+          const avg = parsedMarks.reduce((acc, m) => acc + m.pct, 0) / parsedMarks.length;
+          document.getElementById('kpiAvgMarksVal').textContent = `${avg.toFixed(1)}%`;
+        } else {
+          const avg = parsedMarks.reduce((acc, m) => acc + m.value, 0) / parsedMarks.length;
+          document.getElementById('kpiAvgMarksVal').textContent = avg.toFixed(1);
+        }
+      } else {
+        document.getElementById('kpiAvgMarksVal').textContent = '—';
+      }
+      document.getElementById('kpiMarksCountVal').textContent = isBn
+        ? `${parsedMarks.length}টি মার্কস যুক্ত`
+        : `${parsedMarks.length} marks recorded`;
+
+      // Corrections
+      const corrCount = state.sessions.filter(s => s.correctionDone).length;
+      document.getElementById('kpiCorrectionVal').textContent = corrCount;
+      document.getElementById('kpiCorrectionSub').textContent = isBn
+        ? `${total > 0 ? Math.round((corrCount / total) * 100) : 0}% রিভিউ সম্পন্ন`
+        : `${total > 0 ? Math.round((corrCount / total) * 100) : 0}% reviewed`;
+
+      // Time & today edits
+      const totalMins = state.sessions.reduce((acc, s) => acc + parseMinutes(s.time), 0);
+      document.getElementById('kpiTimeVal').textContent = formatMinutes(totalMins);
+
+      const today = todayKey();
+      const todayEdits = state.logs.filter(l => dateKeyFromISO(l.timestamp) === today).length;
+      document.getElementById('kpiTodayEditsVal').textContent = isBn
+        ? `আজকে ${todayEdits}টি আপডেট`
+        : `${todayEdits} updates today`;
+
+      // Filter pill counts
+      document.getElementById('countAll').textContent = total;
+      document.getElementById('countCompleted').textContent = completed;
+      document.getElementById('countInProgress').textContent = inProgress;
+      document.getElementById('countPending').textContent = pending;
+
+      // Filter pill active styles
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const active = btn.dataset.filter === state.filter;
+        if (active) {
+          btn.className = 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap bg-emerald-600 text-white shadow-sm';
+        } else {
+          btn.className = 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        }
+      });
+    }
+
+    // Update Charts
+    function updateCharts() {
+      if (!state.analyticsOpen || typeof Chart !== 'function') return;
+      const isDark = state.theme === 'dark';
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.25)';
+
+      // Marks chart
+      const withMarks = state.sessions
+        .map(s => ({ label: s.session.replace(/([A-Za-z]+)\s+(\d{4})/, (m, mo, yr) => `${mo.slice(0, 3)} ${yr.slice(2)}`), parsed: parseMarks(s.marks) }))
+        .filter(x => x.parsed !== null);
+
+      const marksCtx = document.getElementById('marksChart').getContext('2d');
+      if (marksChartInstance) marksChartInstance.destroy();
+      marksChartInstance = new Chart(marksCtx, {
+        type: 'bar',
+        data: {
+          labels: withMarks.length ? withMarks.map(x => x.label) : [state.lang === 'bn' ? 'এখনো মার্কস নেই' : 'No marks yet'],
+          datasets: [{
+            label: state.lang === 'bn' ? 'মার্কস (%)' : 'Marks (%)',
+            data: withMarks.length ? withMarks.map(x => x.parsed.pct !== null ? Number(x.parsed.pct.toFixed(1)) : x.parsed.value) : [0],
+            backgroundColor: 'rgba(16, 185, 129, 0.78)',
+            borderColor: '#059669',
+            borderWidth: 1.5,
+            borderRadius: 8,
+            maxBarThickness: 38
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? '#0f172a' : '#1e293b',
+              padding: 10,
+              cornerRadius: 10
+            }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            y: { beginAtZero: true, max: 100, ticks: { color: textColor, font: { size: 11 } }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // Status doughnut
+      const completed = state.sessions.filter(s => s.status === 'completed').length;
+      const inProgress = state.sessions.filter(s => s.status === 'inprogress').length;
+      const pending = state.sessions.length - completed - inProgress;
+
+      const statusCtx = document.getElementById('statusChart').getContext('2d');
+      if (statusChartInstance) statusChartInstance.destroy();
+      statusChartInstance = new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+          labels: [
+            state.lang === 'bn' ? 'সম্পন্ন' : 'Completed',
+            state.lang === 'bn' ? 'চলমান' : 'In Progress',
+            state.lang === 'bn' ? 'বাকি' : 'Pending'
+          ],
+          datasets: [{
+            data: [completed, inProgress, pending],
+            backgroundColor: ['#10b981', '#f59e0b', isDark ? '#334155' : '#cbd5e1'],
+            borderWidth: 0,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: textColor, padding: 14, font: { size: 12, weight: '600' } }
+            }
+          }
+        }
+      });
+    }
+
+    // Render Table & Cards
+    function render() {
+      const t = I18N[state.lang];
+      const items = getFilteredSessions();
+      updateKPIs();
+
+      const tableContainer = document.getElementById('tableContainer');
+      const cardsContainer = document.getElementById('cardsContainer');
+      const tbody = document.getElementById('tableBody');
+      const emptyTable = document.getElementById('emptyStateTable');
+
+      if (state.view === 'table') {
+        tableContainer.classList.remove('hidden');
+        cardsContainer.classList.add('hidden');
+      } else {
+        tableContainer.classList.add('hidden');
+        cardsContainer.classList.remove('hidden');
+      }
+
+      if (items.length === 0) {
+        tbody.innerHTML = '';
+        emptyTable.classList.remove('hidden');
+        cardsContainer.innerHTML = `
+          <div class="col-span-full glass-card rounded-2xl border border-slate-200 dark:border-slate-800 py-12 text-center">
+            <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">${t.noResults}</p>
+            <p class="text-xs text-slate-400 mt-1">${t.noResultsHint}</p>
+          </div>`;
+        if (window.lucide) lucide.createIcons();
+        if (state.analyticsOpen) updateCharts();
+        return;
+      }
+
+      emptyTable.classList.add('hidden');
+
+      // Render Table Rows
+      tbody.innerHTML = items.map(item => {
+        const isDone = item.status === 'completed';
+        const isProg = item.status === 'inprogress';
+        const rowClass = isDone ? 'row-completed' : (isProg ? 'row-inprogress' : 'hover:bg-slate-50/90 dark:hover:bg-slate-900/50');
+        const checkBtnClass = isDone
+          ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
+          : isProg
+          ? 'bg-amber-100 dark:bg-amber-900/50 border-amber-400 text-amber-600 dark:text-amber-300'
+          : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent hover:border-emerald-400 hover:text-emerald-400';
+
+        return `
+          <tr class="transition-colors ${rowClass}" data-id="${escapeHtml(item.id)}">
+            <td class="py-3 px-3 text-center text-xs font-bold ${isDone ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'}">
+              ${item.serial}
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <button type="button" data-action="toggle-done" data-id="${escapeHtml(item.id)}"
+                  class="w-6 h-6 rounded-lg border-2 flex items-center justify-center transition cursor-pointer shrink-0 ${checkBtnClass}"
+                  title="${isDone ? (state.lang === 'bn' ? 'অসম্পূর্ণ করুন' : 'Mark pending') : (state.lang === 'bn' ? 'সম্পন্ন চিহ্ন দিন' : 'Mark completed')}">
+                  <i data-lucide="${isProg && !isDone ? 'minus' : 'check'}" class="w-3.5 h-3.5 stroke-[3]"></i>
+                </button>
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 dark:text-white ${isDone ? 'text-emerald-800 dark:text-emerald-300' : ''} flex items-center gap-1.5 flex-wrap">
+                    <span>${escapeHtml(item.session)}</span>
+                    ${isDone ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white"><i data-lucide="check" class="w-2.5 h-2.5"></i>DONE</span>` : ''}
+                    ${isProg ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/90 text-slate-900">${state.lang === 'bn' ? 'চলমান' : 'WIP'}</span>` : ''}
+                  </div>
+                  ${item.updatedAt ? `<p class="text-[10px] text-slate-400 mt-0.5">${formatDateTime(item.updatedAt)}</p>` : ''}
+                </div>
+              </div>
+            </td>
+            <td class="py-2.5 px-3">
+              <input type="text" data-field="doneText" data-id="${escapeHtml(item.id)}" value="${escapeHtml(item.doneText)}"
+                placeholder="${t.donePlaceholder}"
+                class="inline-input w-full px-2.5 py-1.5 rounded-lg text-xs bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-slate-800 dark:text-slate-100" />
+            </td>
+            <td class="py-2.5 px-3">
+              <input type="text" data-field="marks" data-id="${escapeHtml(item.id)}" value="${escapeHtml(item.marks)}"
+                placeholder="${t.marksPlaceholder}"
+                class="inline-input w-full px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-sky-700 dark:text-sky-300" />
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-1.5">
+                <input type="checkbox" data-field="correctionDone" data-id="${escapeHtml(item.id)}" ${item.correctionDone ? 'checked' : ''}
+                  class="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0" title="Correction Done" />
+                <input type="text" data-field="correctionNote" data-id="${escapeHtml(item.id)}" value="${escapeHtml(item.correctionNote)}"
+                  placeholder="${t.corrPlaceholder}"
+                  class="inline-input w-full px-2 py-1.5 rounded-lg text-xs bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 ${item.correctionDone ? 'text-emerald-700 dark:text-emerald-300 font-medium' : 'text-slate-700 dark:text-slate-200'}" />
+              </div>
+            </td>
+            <td class="py-2.5 px-3">
+              <input type="text" data-field="time" data-id="${escapeHtml(item.id)}" value="${escapeHtml(item.time)}"
+                placeholder="${t.timePlaceholder}"
+                class="inline-input w-full px-2.5 py-1.5 rounded-lg text-xs bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200" />
+            </td>
+            <td class="py-2.5 px-3 text-center no-print">
+              <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-100 dark:bg-slate-800 dark:hover:bg-emerald-900/50 text-slate-600 hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-300 transition cursor-pointer">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">${state.lang === 'bn' ? 'এডিট' : 'Edit'}</span>
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      // Render Cards Grid
+      cardsContainer.innerHTML = items.map(item => {
+        const isDone = item.status === 'completed';
+        const isProg = item.status === 'inprogress';
+        const borderClass = isDone
+          ? 'border-emerald-400/80 dark:border-emerald-600/80 row-completed'
+          : isProg
+          ? 'border-amber-300 dark:border-amber-700/80 row-inprogress'
+          : 'border-slate-200/80 dark:border-slate-800 glass-card';
+
+        return `
+          <div class="rounded-2xl border p-4 shadow-soft transition hover:-translate-y-0.5 ${borderClass} flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" data-action="toggle-done" data-id="${escapeHtml(item.id)}"
+                  class="w-7 h-7 rounded-xl border-2 flex items-center justify-center transition cursor-pointer shrink-0 ${
+                    isDone ? 'bg-emerald-500 border-emerald-500 text-white' : isProg ? 'bg-amber-100 border-amber-400 text-amber-600' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent hover:border-emerald-400 hover:text-emerald-400'
+                  }">
+                  <i data-lucide="${isProg && !isDone ? 'minus' : 'check'}" class="w-4 h-4 stroke-[3]"></i>
+                </button>
+                <div class="min-w-0">
+                  <span class="text-[10px] font-bold text-slate-400">#${item.serial}</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(item.session)}</h4>
+                </div>
+              </div>
+              <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}"
+                class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-100 hover:text-emerald-700 transition cursor-pointer shrink-0">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-white/70 dark:bg-slate-900/60 p-2 border border-slate-200/50 dark:border-slate-800">
+                <span class="text-[10px] text-slate-400 font-semibold block">Done</span>
+                <span class="font-bold text-slate-700 dark:text-slate-200">${item.doneText ? escapeHtml(item.doneText) : (isDone ? '✓ Done' : '—')}</span>
+              </div>
+              <div class="rounded-xl bg-white/70 dark:bg-slate-900/60 p-2 border border-slate-200/50 dark:border-slate-800">
+                <span class="text-[10px] text-slate-400 font-semibold block">Marks</span>
+                <span class="font-bold text-sky-600 dark:text-sky-400">${item.marks ? escapeHtml(item.marks) : '—'}</span>
+              </div>
+              <div class="rounded-xl bg-white/70 dark:bg-slate-900/60 p-2 border border-slate-200/50 dark:border-slate-800">
+                <span class="text-[10px] text-slate-400 font-semibold block">Correction</span>
+                <span class="font-bold ${item.correctionDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}">${item.correctionDone ? '✓ ' : ''}${item.correctionNote ? escapeHtml(item.correctionNote) : (item.correctionDone ? 'Done' : '—')}</span>
+              </div>
+              <div class="rounded-xl bg-white/70 dark:bg-slate-900/60 p-2 border border-slate-200/50 dark:border-slate-800">
+                <span class="text-[10px] text-slate-400 font-semibold block">Time</span>
+                <span class="font-bold text-amber-600 dark:text-amber-400">${item.time ? escapeHtml(item.time) : '—'}</span>
+              </div>
+            </div>
+
+            ${item.notes ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 italic line-clamp-2">"${escapeHtml(item.notes)}"</p>` : ''}
+            <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-200/50 dark:border-slate-800">
+              <span>${isDone ? (state.lang === 'bn' ? '✓ সম্পন্ন' : '✓ Completed') : isProg ? (state.lang === 'bn' ? 'চলমান' : 'In Progress') : (state.lang === 'bn' ? 'বাকি আছে' : 'Pending')}</span>
+              <span>${item.updatedAt ? formatDateTime(item.updatedAt) : ''}</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+      if (state.analyticsOpen) updateCharts();
+    }
+
+    // Mutate single session
+    function toggleSessionDone(id) {
+      const item = state.sessions.find(s => s.id === id);
+      if (!item) return;
+      const now = new Date().toISOString();
+      if (item.status === 'completed') {
+        item.status = 'pending';
+        item.completedAt = null;
+        item.updatedAt = now;
+        addLog(item.session, 'edited', state.lang === 'bn' ? 'অসম্পূর্ণ হিসেবে পরিবর্তন করা হয়েছে' : 'Marked as pending');
+        saveState();
+        render();
+        showToast(state.lang === 'bn' ? `${item.session} — বাকি তালিকায় নেওয়া হয়েছে` : `${item.session} moved to pending`, 'info');
+      } else {
+        item.status = 'completed';
+        item.completedAt = now;
+        item.updatedAt = now;
+        if (!item.doneText) item.doneText = state.lang === 'bn' ? 'সম্পন্ন' : 'Done';
+        addLog(item.session, 'completed', item.marks ? `Marks: ${item.marks}` : (state.lang === 'bn' ? 'সফলভাবে সম্পন্ন হয়েছে!' : 'Completed successfully!'));
+        saveState();
+        render();
+        checkWelcomeBanner();
+        showCongratsModal(item);
+      }
+    }
+
+    function openEditModal(id = null) {
+      const modal = document.getElementById('editModal');
+      const deleteBtn = document.getElementById('deleteSessionBtn');
+
+      if (id) {
+        const item = state.sessions.find(s => s.id === id);
+        if (!item) return;
+        document.getElementById('editId').value = item.id;
+        document.getElementById('editModalSerial').textContent = `#${item.serial}`;
+        document.getElementById('editModalTitle').textContent = item.session;
+        document.getElementById('editSessionName').value = item.session;
+        document.getElementById('editDoneText').value = item.doneText || '';
+        document.getElementById('editMarks').value = item.marks || '';
+        document.getElementById('editTime').value = item.time || '';
+        document.getElementById('editCorrectionDone').checked = !!item.correctionDone;
+        document.getElementById('editCorrectionNote').value = item.correctionNote || '';
+        document.getElementById('editNotes').value = item.notes || '';
+        document.getElementById('editLastUpdated').textContent = item.updatedAt
+          ? `${state.lang === 'bn' ? 'সর্বশেষ আপডেট:' : 'Last updated:'} ${formatDateTime(item.updatedAt)}`
+          : '';
+        const radio = document.querySelector(`input[name="editStatus"][value="${item.status}"]`);
+        if (radio) radio.checked = true;
+        deleteBtn.classList.remove('hidden');
+      } else {
+        // Add new session
+        document.getElementById('editId').value = '__new__';
+        const nextSerial = state.sessions.length ? Math.max(...state.sessions.map(s => s.serial)) + 1 : 1;
+        document.getElementById('editModalSerial').textContent = `#${nextSerial} (${state.lang === 'bn' ? 'নতুন' : 'NEW'})`;
+        document.getElementById('editModalTitle').textContent = state.lang === 'bn' ? 'নতুন সেশন যোগ করুন' : 'Add New Session';
+        document.getElementById('editSessionName').value = '';
+        document.getElementById('editDoneText').value = '';
+        document.getElementById('editMarks').value = '';
+        document.getElementById('editTime').value = '';
+        document.getElementById('editCorrectionDone').checked = false;
+        document.getElementById('editCorrectionNote').value = '';
+        document.getElementById('editNotes').value = '';
+        document.getElementById('editLastUpdated').textContent = '';
+        const radio = document.querySelector(`input[name="editStatus"][value="pending"]`);
+        if (radio) radio.checked = true;
+        deleteBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderActivityLog() {
+      const listEl = document.getElementById('activityLogList');
+      const isBn = state.lang === 'bn';
+      if (!state.logs.length) {
+        listEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">${I18N[state.lang].noLogYet}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.logs.map(log => {
+        const badge = log.type === 'completed'
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">${isBn ? 'সম্পন্ন' : 'Completed'}</span>`
+          : log.type === 'added'
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">${isBn ? 'নতুন' : 'Added'}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">${isBn ? 'এডিট' : 'Edited'}</span>`;
+        return `
+          <div class="flex items-start justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(log.session)}</span>
+                ${badge}
+              </div>
+              ${log.detail ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(log.detail)}</p>` : ''}
+            </div>
+            <span class="text-[10px] text-slate-400 shrink-0">${formatDateTime(log.timestamp)}</span>
+          </div>`;
+      }).join('');
+    }
+
+    // Export / Import helpers
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      const payload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        sessions: state.sessions,
+        logs: state.logs
+      }, null, 2);
+      downloadFile(`yearwise-qp-backup-${todayKey()}.json`, payload, 'application/json');
+      showToast(state.lang === 'bn' ? 'JSON ব্যাকআপ ডাউনলোড হয়েছে!' : 'JSON backup downloaded!');
+    }
+
+    function exportCSV() {
+      const headers = ['Serial', 'Session', 'Status', 'Done Note', 'Marks', 'Correction Done', 'Correction Note', 'Time', 'Notes', 'Last Updated'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = state.sessions.map(s => [
+        s.serial, s.session, s.status, s.doneText, s.marks, s.correctionDone ? 'Yes' : 'No', s.correctionNote, s.time, s.notes, s.updatedAt || ''
+      ].map(esc).join(','));
+      downloadFile(`yearwise-qp-${todayKey()}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
+      showToast(state.lang === 'bn' ? 'CSV ফাইল এক্সপোর্ট হয়েছে!' : 'CSV exported!');
+    }
+
+    // Event Wiring
+    function bindEvents() {
+      // Theme toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        applyTheme();
+      });
+
+      // Language toggle
+      document.getElementById('langToggleBtn').addEventListener('click', () => {
+        state.lang = state.lang === 'bn' ? 'en' : 'bn';
+        saveState();
+        applyLanguage();
+        render();
+        checkWelcomeBanner();
+      });
+
+      // Dismiss welcome banner
+      document.getElementById('dismissWelcomeBtn').addEventListener('click', () => {
+        document.getElementById('welcomeBanner').classList.add('hidden');
+      });
+
+      // Analytics toggle
+      document.getElementById('toggleChartsBtn').addEventListener('click', () => {
+        state.analyticsOpen = !state.analyticsOpen;
+        const panel = document.getElementById('analyticsPanel');
+        panel.classList.toggle('hidden', !state.analyticsOpen);
+        applyLanguage();
+        if (state.analyticsOpen) {
+          setTimeout(updateCharts, 50);
+        }
+      });
+
+      // Add Session button
+      document.getElementById('addSessionBtn').addEventListener('click', () => openEditModal(null));
+
+      // Print button
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+      // Search input
+      document.getElementById('searchInput').addEventListener('input', e => {
+        state.search = e.target.value;
+        render();
+      });
+
+      // Sort select
+      document.getElementById('sortSelect').addEventListener('change', e => {
+        state.sort = e.target.value;
+        render();
+      });
+
+      // View buttons
+      document.getElementById('viewTableBtn').addEventListener('click', () => {
+        state.view = 'table';
+        saveState();
+        applyLanguage();
+        render();
+      });
+      document.getElementById('viewCardsBtn').addEventListener('click', () => {
+        state.view = 'cards';
+        saveState();
+        applyLanguage();
+        render();
+      });
+
+      // Filter pills
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          render();
+        });
+      });
+
+      // Event delegation for table & cards buttons
+      const handleActionClick = e => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        if (action === 'toggle-done') toggleSessionDone(id);
+        if (action === 'edit') openEditModal(id);
+      };
+      document.getElementById('tableBody').addEventListener('click', handleActionClick);
+      document.getElementById('cardsContainer').addEventListener('click', handleActionClick);
+
+      // Inline editing inside table (auto-saves on change/blur)
+      document.getElementById('tableBody').addEventListener('change', e => {
+        const el = e.target;
+        const id = el.dataset.id;
+        const field = el.dataset.field;
+        if (!id || !field) return;
+        const item = state.sessions.find(s => s.id === id);
+        if (!item) return;
+
+        if (el.type === 'checkbox') {
+          item[field] = el.checked;
+        } else {
+          item[field] = el.value.trim();
+        }
+        // Automatically mark in-progress if user enters details while pending
+        if (item.status === 'pending' && (item.doneText || item.marks || item.time || item.correctionDone || item.correctionNote)) {
+          item.status = 'inprogress';
+        }
+        item.updatedAt = new Date().toISOString();
+        addLog(item.session, 'edited', `${field}: ${el.type === 'checkbox' ? (el.checked ? 'Done' : 'Pending') : item[field]}`);
+        saveState();
+        updateKPIs();
+        if (state.analyticsOpen) updateCharts();
+        if (el.type === 'checkbox') render();
+        showToast(I18N[state.lang].savedToast);
+      });
+
+      // Edit Modal events
+      document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
+      document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
+      document.getElementById('editModal').addEventListener('click', e => {
+        if (e.target.id === 'editModal') closeEditModal();
+      });
+
+      document.getElementById('editForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('editId').value;
+        const newStatus = document.querySelector('input[name="editStatus"]:checked')?.value || 'pending';
+        const sessionName = document.getElementById('editSessionName').value.trim();
+        if (!sessionName) return;
+        const now = new Date().toISOString();
+
+        if (id === '__new__') {
+          const nextSerial = state.sessions.length ? Math.max(...state.sessions.map(s => s.serial)) + 1 : 1;
+          const newItem = {
+            id: 'qp-custom-' + Date.now(),
+            serial: nextSerial,
+            session: sessionName,
+            status: newStatus,
+            doneText: document.getElementById('editDoneText').value.trim(),
+            marks: document.getElementById('editMarks').value.trim(),
+            correctionDone: document.getElementById('editCorrectionDone').checked,
+            correctionNote: document.getElementById('editCorrectionNote').value.trim(),
+            time: document.getElementById('editTime').value.trim(),
+            notes: document.getElementById('editNotes').value.trim(),
+            updatedAt: now,
+            completedAt: newStatus === 'completed' ? now : null,
+            isCustom: true
+          };
+          state.sessions.push(newItem);
+          addLog(newItem.session, newStatus === 'completed' ? 'completed' : 'added', newItem.marks ? `Marks: ${newItem.marks}` : '');
+          saveState();
+          closeEditModal();
+          render();
+          if (newStatus === 'completed') showCongratsModal(newItem);
+          else showToast(I18N[state.lang].savedToast);
+          return;
+        }
+
+        const item = state.sessions.find(s => s.id === id);
+        if (!item) return;
+        const wasCompleted = item.status === 'completed';
+
+        item.session = sessionName;
+        item.status = newStatus;
+        item.doneText = document.getElementById('editDoneText').value.trim();
+        item.marks = document.getElementById('editMarks').value.trim();
+        item.correctionDone = document.getElementById('editCorrectionDone').checked;
+        item.correctionNote = document.getElementById('editCorrectionNote').value.trim();
+        item.time = document.getElementById('editTime').value.trim();
+        item.notes = document.getElementById('editNotes').value.trim();
+        item.updatedAt = now;
+
+        if (!wasCompleted && newStatus === 'completed') {
+          item.completedAt = now;
+          addLog(item.session, 'completed', item.marks ? `Marks: ${item.marks}` : '');
+        } else {
+          if (newStatus !== 'completed') item.completedAt = null;
+          addLog(item.session, 'edited', [item.doneText, item.marks && `Marks: ${item.marks}`, item.time && `Time: ${item.time}`].filter(Boolean).join(' · '));
+        }
+
+        saveState();
+        closeEditModal();
+        render();
+        checkWelcomeBanner();
+
+        if (!wasCompleted && newStatus === 'completed') {
+          showCongratsModal(item);
+        } else {
+          showToast(I18N[state.lang].savedToast);
+        }
+      });
+
+      // Delete session button inside Edit modal
+      document.getElementById('deleteSessionBtn').addEventListener('click', () => {
+        const id = document.getElementById('editId').value;
+        const item = state.sessions.find(s => s.id === id);
+        if (!item) return;
+        openConfirm(
+          state.lang === 'bn' ? 'সেশন মুছে ফেলবেন?' : 'Delete session?',
+          state.lang === 'bn' ? `"${item.session}" স্থায়ীভাবে মুছে যাবে।` : `"${item.session}" will be removed.`,
+          () => {
+            state.sessions = state.sessions.filter(s => s.id !== id);
+            state.sessions.forEach((s, idx) => { s.serial = idx + 1; });
+            saveState();
+            closeEditModal();
+            render();
+            showToast(state.lang === 'bn' ? 'সেশন মুছে ফেলা হয়েছে' : 'Session deleted', 'info');
+          }
+        );
+      });
+
+      // Congrats modal close
+      document.getElementById('closeCongratsBtn').addEventListener('click', () => {
+        const modal = document.getElementById('congratsModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+
+      // Activity Log modal
+      document.getElementById('openLogBtn').addEventListener('click', () => {
+        renderActivityLog();
+        const modal = document.getElementById('logModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('closeLogBtn').addEventListener('click', () => {
+        const modal = document.getElementById('logModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('logModal').addEventListener('click', e => {
+        if (e.target.id === 'logModal') {
+          e.currentTarget.classList.add('hidden');
+          e.currentTarget.classList.remove('flex');
+        }
+      });
+
+      // Backup modal
+      document.getElementById('openBackupBtn').addEventListener('click', () => {
+        const modal = document.getElementById('backupModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('closeBackupBtn').addEventListener('click', () => {
+        const modal = document.getElementById('backupModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('backupModal').addEventListener('click', e => {
+        if (e.target.id === 'backupModal') {
+          e.currentTarget.classList.add('hidden');
+          e.currentTarget.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+
+      // Import JSON
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result));
+            if (Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
+              state.sessions = parsed.sessions;
+              if (Array.isArray(parsed.logs)) state.logs = parsed.logs;
+              saveState();
+              render();
+              checkWelcomeBanner();
+              document.getElementById('backupModal').classList.add('hidden');
+              document.getElementById('backupModal').classList.remove('flex');
+              showToast(state.lang === 'bn' ? 'ব্যাকআপ সফলভাবে রিস্টোর হয়েছে!' : 'Backup restored successfully!');
+            } else {
+              showToast(state.lang === 'bn' ? 'ফাইলটি সঠিক নয়!' : 'Invalid backup file!', 'warn');
+            }
+          } catch (err) {
+            showToast(state.lang === 'bn' ? 'ফাইলটি পড়া যায়নি!' : 'Could not read JSON file!', 'warn');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Reset all data
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        openConfirm(
+          state.lang === 'bn' ? 'সব ডাটা রিসেট করবেন?' : 'Reset all progress?',
+          state.lang === 'bn' ? 'আপনার সব মার্কস, টাইম ও হিস্ট্রি মুছে যাবে এবং প্রথম অবস্থায় ফিরে আসবে।' : 'All marks, notes, times, and history will be cleared back to default.',
+          () => {
+            state.sessions = JSON.parse(JSON.stringify(INITIAL_SESSIONS));
+            state.logs = [];
+            saveState();
+            render();
+            checkWelcomeBanner();
+            document.getElementById('backupModal').classList.add('hidden');
+            document.getElementById('backupModal').classList.remove('flex');
+            showToast(state.lang === 'bn' ? 'সব ডাটা রিসেট হয়েছে।' : 'All data reset.', 'info');
+          }
+        );
+      });
+
+      // Confirm modal actions
+      document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        document.getElementById('confirmModal').classList.remove('flex');
+        confirmCallback = null;
+      });
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        document.getElementById('confirmModal').classList.remove('flex');
+        if (typeof confirmCallback === 'function') confirmCallback();
+        confirmCallback = null;
+      });
+
+      // Escape key closes open modals
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          ['editModal', 'congratsModal', 'logModal', 'backupModal', 'confirmModal'].forEach(id => {
+            const m = document.getElementById(id);
+            if (m && !m.classList.contains('hidden')) {
+              m.classList.add('hidden');
+              m.classList.remove('flex');
+            }
+          });
+        }
+      });
+    }
+
+    // Initialize App
+    function init() {
+      loadState();
+      applyTheme();
+      applyLanguage();
+      bindEvents();
+      render();
+      checkWelcomeBanner();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
